@@ -29,27 +29,30 @@ public class Main {
         Mat frame = new Mat();
 
         while (true){
-            camera.read(frame);
-            HighGui.imshow("Webcam", frame);
+
+            if (!camera.read(frame) || frame.empty()) {
+                System.err.println("Erro ao capturar frame");
+                continue;
+            }
+
+            Mat processed = new Mat();
 
             // PRÉ-PROCESSAMENTO
-            Imgproc.cvtColor(frame, frame, Imgproc.COLOR_BGR2GRAY); // escala cinza (melhor processamento de diferença)
-            Imgproc.GaussianBlur(frame, frame, new Size(5,5), 0); // reduz ruído
-            Imgproc.threshold(frame, frame, 100, 255, Imgproc.THRESH_BINARY); // branco e preto
+            Imgproc.cvtColor(frame, processed, Imgproc.COLOR_BGR2GRAY); // escala cinza (melhor processamento de diferença)
+            Imgproc.GaussianBlur(processed, processed, new Size(5,5), 0); // reduz ruído
+            Imgproc.threshold(processed, processed, 100, 255, Imgproc.THRESH_BINARY); // branco e preto
 
             // CONTORNOS
             List<MatOfPoint> contours = new ArrayList<>();
             Mat hierarchy = new Mat();
 
             Imgproc.findContours(
-                    frame,
+                    processed,
                     contours,
                     hierarchy,
                     Imgproc.RETR_EXTERNAL,
                     Imgproc.CHAIN_APPROX_NONE
             );
-
-            Imgproc.cvtColor(frame, frame, Imgproc.COLOR_GRAY2BGR);
 
             Imgproc.drawContours(
                     frame,
@@ -83,7 +86,7 @@ public class Main {
                 );
             }
 
-
+            HighGui.imshow("Webcam", frame);
 
             if(HighGui.waitKey(30) == 27) {
                 System.out.println("Câmera desativada.");
