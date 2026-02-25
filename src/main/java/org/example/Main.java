@@ -39,6 +39,18 @@ public class Main {
             Imgproc.GaussianBlur(processed, processed, new Size(5,5), 0); // reduz ruído
             Imgproc.threshold(processed, processed, 100, 255, Imgproc.THRESH_BINARY); // branco e preto
 
+            Mat kernel = Imgproc.getStructuringElement(
+                    Imgproc.MORPH_ELLIPSE,
+                    new Size(7, 7)
+            );
+
+            Imgproc.morphologyEx(
+                    frame,
+                    frame,
+                    Imgproc.MORPH_CLOSE,
+                    kernel
+            );
+
             // CONTORNOS
             List<MatOfPoint> contours = new ArrayList<>();
             Mat hierarchy = new Mat();
@@ -111,6 +123,54 @@ public class Main {
                         new Scalar(255, 0, 0), // azul
                         2
                 );
+
+                // CONVEXITY DEFECTS
+
+                MatOfInt4 defects = new MatOfInt4();
+
+                Imgproc.convexityDefects(
+                        contours.get(maxIndex),
+                        hull,
+                        defects
+                );
+
+                if (defects.rows() > 0) {
+
+                    List<Integer> defectList = defects.toList();
+
+                    int fingerCount = 0;
+
+                    for (int i = 0; i < defectList.size(); i += 4) {
+
+                        int startIdx = defectList.get(i);
+                        int endIdx = defectList.get(i + 1);
+                        int farIdx = defectList.get(i + 2);
+                        int depth = defectList.get(i + 3);
+
+                        Point start = contourPoints.get(startIdx);
+                        Point end = contourPoints.get(endIdx);
+                        Point far = contourPoints.get(farIdx);
+
+                        // filtrar por profundidade (ajustável)
+                        if (depth > 9000) {
+
+                            fingerCount++;
+
+                            Imgproc.circle(frame, far, 5, new Scalar(0, 255, 255), -1); // amarelo no vale
+                            Imgproc.line(frame, start, end, new Scalar(255, 255, 0), 2);
+                        }
+                    }
+
+                    Imgproc.putText(
+                            frame,
+                            "Dedos: " + (fingerCount + 1),
+                            new Point(50, 50),
+                            Imgproc.FONT_HERSHEY_SIMPLEX,
+                            1.5,
+                            new Scalar(0, 0, 255),
+                            3
+                    );
+                }
             }
 
             HighGui.imshow("Webcam", frame);
