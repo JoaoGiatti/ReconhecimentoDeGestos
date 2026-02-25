@@ -1,9 +1,6 @@
 package org.example;
 
-import org.opencv.core.Mat;
-import org.opencv.core.MatOfPoint;
-import org.opencv.core.Scalar;
-import org.opencv.core.Size;
+import org.opencv.core.*;
 import org.opencv.highgui.HighGui;
 import org.opencv.imgproc.Imgproc;
 import org.opencv.videoio.VideoCapture;
@@ -83,6 +80,36 @@ public class Main {
                         maxIndex,
                         new Scalar(0, 0, 255),
                         3
+                );
+            }
+
+            // CONVEX HULL
+
+            if (maxIndex != -1){
+                MatOfInt hull = new MatOfInt();
+
+                Imgproc.convexHull(
+                        contours.get(maxIndex),
+                        hull
+                );
+
+                MatOfPoint contour = contours.get(maxIndex);
+                List<Point> contourPoints = contour.toList();
+                List<Point> hullPointsList = new ArrayList<>();
+
+                for (int index : hull.toArray()) {
+                    hullPointsList.add(contourPoints.get(index));
+                }
+
+                MatOfPoint hullPoints = new MatOfPoint();
+                hullPoints.fromList(hullPointsList);
+
+                Imgproc.drawContours(
+                        frame,
+                        List.of(hullPoints),
+                        -1,
+                        new Scalar(255, 0, 0), // azul
+                        2
                 );
             }
 
